@@ -14,6 +14,7 @@ app.use(express.json());
 
 
 app.use("/api/auth", require("./routes/loginRoutes"));
+app.use("/api/auth",require("./routes/resgistrationRoutes"))
 
 
 app.listen(process.env.PORT, () => {

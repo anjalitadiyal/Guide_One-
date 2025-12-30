@@ -2,6 +2,8 @@ const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const { generateOtp, getOtpExpiry } = require("../utils/otp");
 
+
+
 exports.loginUser = async (req, res) => {
   try {
     const { identifier, password } = req.body;
@@ -53,19 +55,16 @@ exports.loginUser = async (req, res) => {
 
 
 
-
 exports.forgotPassword = async (req, res) => {
   try {
     const { identifier } = req.body;
 
-    // Validate input
     if (!identifier) {
       return res.status(400).json({
         message: "Email or mobile is required"
       });
     }
 
-    // Find user by email OR mobile
     const user = await User.findOne({
       $or: [{ email: identifier }, { mobile: identifier }]
     });
@@ -76,28 +75,41 @@ exports.forgotPassword = async (req, res) => {
       });
     }
 
-    // Generate OTP
     const otp = generateOtp();
+    const otpExpiry = getOtpExpiry();
 
-    // Save OTP & expiry
     user.resetOtp = otp;
-    user.resetOtpExpiry = getOtpExpiry();
+    user.resetOtpExpiry = otpExpiry;
     await user.save();
 
-    // TEMP: for testing only
-    console.log("Forgot Password OTP:", otp);
+    // Calculate expiry time in minutes for display
+    const expiryMinutes = Math.floor((otpExpiry - Date.now()) / (1000 * 60));
 
-    // Send response
-    return res.json({
-      message: "OTP sent successfully"
-    });
+    // Return OTP data to frontend for EmailJS sending
+    if (identifier.includes("@")) {
+      return res.json({
+        message: "OTP generated successfully",
+        email: identifier,
+        otp: otp,
+        expiryTime: `${expiryMinutes} minutes`
+      });
+    } else {
+      // Mobile number - SMS not implemented yet
+      console.log("SMS sending not implemented. OTP:", otp);
+      return res.status(501).json({
+        message: "SMS sending is not implemented yet. Please use email."
+      });
+    }
 
   } catch (error) {
+    console.error("Forgot password error:", error);
     return res.status(500).json({
-      message: "Server error"
+      message: "Server error",
+      error: error.message
     });
   }
 };
+
 
 
 

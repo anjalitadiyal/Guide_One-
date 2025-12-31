@@ -5,8 +5,8 @@ const connectDB = async () => {
     await mongoose.connect(process.env.MONGO_URL);
     console.log("MongoDB connected successfully");
   } catch (error) {
-    console.log("MongoDB connection failed", error);
-    process.exit(1);
+    console.log("MongoDB connection failed: Please whitelist your IP in MongoDB Atlas.", error.message);
+    // Removed process.exit(1) so the server stays up
   }
 };
 
